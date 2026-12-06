@@ -5,6 +5,7 @@ pub mod deb_name;
 pub mod defaults;
 pub mod diff;
 pub mod misc;
+mod package;
 pub mod session;
 pub mod signature_verifier;
 pub mod signer;

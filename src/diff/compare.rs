@@ -8,8 +8,8 @@ use similar::TextDiff;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
-use super::package::{read_package, Entry, Field, Package};
 use crate::cli::DiffArgs;
+use crate::package::{read_package, Entry, Field, Package};
 
 /// Control fields that hold a comma-separated list of package relations. Their
 /// order has no meaning, so they are compared as sets.
