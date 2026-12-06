@@ -520,10 +520,10 @@ fn diff_passes_for_each_control_shape() {
 
     for (name, control) in shapes() {
         let dir = tempfile::tempdir().unwrap();
-        let old = bash_build(dir.path(), &bash_stanza(&control));
+        let old = bash_build(dir.path(), &bash_stanza(&control), Files::Some);
         let mut flags = fixed_flags();
         flags.extend(relation_flags(&control));
-        let new = toolkit_build(dir.path(), &flags);
+        let new = toolkit_build(dir.path(), &flags, Files::Some);
 
         let output = Command::new(BIN)
             .arg("diff")
