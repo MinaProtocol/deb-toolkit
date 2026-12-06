@@ -16,6 +16,7 @@ deb-toolkit verify signature <deb> [--key <path|url>]
 deb-toolkit lookup sign-key <deb>
 deb-toolkit session <verb> …          (transactional .deb modification)
 deb-toolkit diff <old.deb> <new.deb>  (compare what two packages install)
+deb-toolkit describe <deb>            (print what a package installs, without the values of one build)
 ```
 
 Run `deb-toolkit <subcommand> --help` for the full flag list.
@@ -76,6 +77,56 @@ Exit status: `0` when the packages match, `1` when they differ, `2` on an error.
 Packages are streamed and hashed, not extracted, so a large package needs no
 disk space and little memory.
 
+## Describe
+
+`deb-toolkit describe` prints a package as text that is the same for each build
+of the same source: the control fields, then the mode, owner and path of each
+installed file. Keep the text in a file next to the build rules, and compare it
+with the text of a new build. A difference then shows a change of the package
+contents, and not a change of the version or of the build host.
+
+```
+deb-toolkit describe mina-logproc_1.2.3_amd64.deb
+```
+
+```
+Package: mina-logproc
+Version: @VERSION@
+Architecture: any
+Depends: tzdata
+Shared-Libraries: computed
+Description: Utility for processing mina-daemon log output
+Files:
+drwxr-xr-x root/root /
+drwxr-xr-x root/root /usr/
+drwxr-xr-x root/root /usr/local/
+drwxr-xr-x root/root /usr/local/bin/
+-rwxr-xr-x root/root /usr/local/bin/mina-logproc
+```
+
+| Printed | Rule |
+| --- | --- |
+| `Version` | Always `@VERSION@`. The version in a relation field, for example `Depends: mina-x (= 1.2.3)`, is also printed as `@VERSION@`. The description and the paths are not changed: use `--mask` for a version in a path |
+| `Architecture` | `any`, unless the package has the architecture `all` |
+| `Depends` | A dependency on a package that installs a shared library (a file with a name of the form `lib*.so` or `lib*.so.<number>`) is not printed, because the build host selects these dependencies. `Shared-Libraries: computed` shows that the package has such dependencies, and `Shared-Libraries: no` that it has none. `dpkg-query -L` gives the files of each dependency, so a dependency that is not installed on this system is printed |
+| Other relations | `Pre-Depends`, `Recommends`, `Suggests`, `Provides`, `Replaces`, `Breaks` and `Conflicts`, in this order, when the package has them. Relations are printed as `dpkg-deb -f` prints them: `name (operator version)` |
+| `Description` | Without blank lines, and without a line that starts with `Built from ` |
+| `Files` | One line for each tar entry, as `tar -tv` prints the mode and the owner, sorted by path. A symbolic link shows ` -> target` |
+
+Options:
+
+- `--mask TEXT LABEL` prints each occurrence of `TEXT` as `LABEL`. Use it for a
+  value that comes from the environment, for example a tag in a file name. An
+  empty `TEXT` does nothing.
+- `--mask-first TEXT LABEL` does the same in the control fields, before the
+  version becomes `@VERSION@`. Use it for a `TEXT` that can contain the version.
+- `--omit PATH` leaves out one installed path, and each directory that then
+  contains nothing.
+- `--dpkg-admindir DIR` reads another dpkg database than the database of this
+  system.
+
+Exit status: `0` when the text is printed, `1` on an error.
+
 ## Build
 
 ```
@@ -95,7 +146,8 @@ are skipped (with a printed note) on systems without them.
 
 ## Tools shelled out to
 
-`fakeroot dpkg-deb`, `debsigs`, `debsig-verify`, `gpg` (tests), `curl`.
+`fakeroot dpkg-deb`, `debsigs`, `debsig-verify`, `gpg` (tests), `curl`,
+`dpkg-query` (`describe`, only for a package with `Depends`).
 
 ## Control fields
 

@@ -3,6 +3,7 @@ pub mod cli;
 pub mod content_verifier;
 pub mod deb_name;
 pub mod defaults;
+pub mod describe;
 pub mod diff;
 pub mod misc;
 mod package;
