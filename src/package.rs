@@ -19,21 +19,21 @@ const SIGNATURE_MEMBERS: &[&str] = &["_gpgorigin", "_gpgbuilder"];
 
 /// One entry of `data.tar`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Entry {
-    pub(super) kind: &'static str,
-    pub(super) mode: u32,
-    pub(super) uid: u64,
-    pub(super) gid: u64,
-    pub(super) user: String,
-    pub(super) group: String,
-    pub(super) mtime: u64,
-    pub(super) size: u64,
-    pub(super) sha256: Option<String>,
-    pub(super) link: Option<String>,
+pub(crate) struct Entry {
+    pub(crate) kind: &'static str,
+    pub(crate) mode: u32,
+    pub(crate) uid: u64,
+    pub(crate) gid: u64,
+    pub(crate) user: String,
+    pub(crate) group: String,
+    pub(crate) mtime: u64,
+    pub(crate) size: u64,
+    pub(crate) sha256: Option<String>,
+    pub(crate) link: Option<String>,
 }
 
 impl Entry {
-    pub(super) fn owner(&self) -> String {
+    pub(crate) fn owner(&self) -> String {
         if self.user.is_empty() && self.group.is_empty() {
             format!("{}:{}", self.uid, self.gid)
         } else {
@@ -43,7 +43,7 @@ impl Entry {
 
     /// dpkg prefers an owner name and uses the number when there is no name,
     /// so a missing name is not a difference.
-    pub(super) fn same_owner(&self, other: &Entry) -> bool {
+    pub(crate) fn same_owner(&self, other: &Entry) -> bool {
         fn same_name(a: &str, b: &str) -> bool {
             a.is_empty() || b.is_empty() || a == b
         }
@@ -53,7 +53,7 @@ impl Entry {
             && same_name(&self.group, &other.group)
     }
 
-    pub(super) fn describe(&self) -> String {
+    pub(crate) fn describe(&self) -> String {
         let mut text = format!("{} {:04o} {}", self.kind, self.mode, self.owner());
         if let Some(link) = &self.link {
             let _ = write!(text, " -> {}", link);
@@ -66,22 +66,22 @@ impl Entry {
 
 /// A control field, with its name as the package spells it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Field {
-    pub(super) name: String,
-    pub(super) value: String,
+pub(crate) struct Field {
+    pub(crate) name: String,
+    pub(crate) value: String,
 }
 
 #[derive(Debug, Default)]
-pub(super) struct Package {
+pub(crate) struct Package {
     /// Field names are case-insensitive, so the key is lower-case.
-    pub(super) fields: BTreeMap<String, Field>,
+    pub(crate) fields: BTreeMap<String, Field>,
     /// Control archive members, except `control`.
-    pub(super) control_files: BTreeMap<String, Vec<u8>>,
-    pub(super) entries: BTreeMap<String, Entry>,
-    pub(super) control_compression: String,
-    pub(super) data_compression: String,
-    pub(super) signatures: BTreeSet<String>,
-    pub(super) format_version: String,
+    pub(crate) control_files: BTreeMap<String, Vec<u8>>,
+    pub(crate) entries: BTreeMap<String, Entry>,
+    pub(crate) control_compression: String,
+    pub(crate) data_compression: String,
+    pub(crate) signatures: BTreeSet<String>,
+    pub(crate) format_version: String,
 }
 
 /// Parse a binary package control file into its fields.
@@ -211,7 +211,7 @@ fn compression_of(member: &str) -> Result<(Compression, String)> {
     Ok((compression, compression.as_keyword().to_string()))
 }
 
-pub(super) fn read_package(path: &str) -> Result<Package> {
+pub(crate) fn read_package(path: &str) -> Result<Package> {
     check_file_exists(path)?;
     let file = File::open(path).with_context(|| format!("Opening {}", path))?;
     let mut archive = ar::Archive::new(file);

@@ -1,6 +1,6 @@
 //! End-to-end tests for `deb-toolkit diff`, on real packages from `dpkg-deb`.
 //!
-//! The rules at unit level live in `src/diff.rs`. These tests prove that the
+//! The rules at unit level live in `src/diff/`. These tests prove that the
 //! rules reach the command line: exit status, report text, JSON, and the
 //! `.deb` reader for each compression format.
 //!
