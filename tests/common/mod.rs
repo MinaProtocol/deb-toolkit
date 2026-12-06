@@ -296,6 +296,7 @@ pub struct DebFixture {
     description: String,
     suite: Option<String>,
     depends: Option<String>,
+    fields: Vec<(String, String)>,
     files: Vec<(String, Vec<u8>)>,
     symlinks: Vec<(String, String)>,
     control_files: Vec<(String, Vec<u8>)>,
@@ -313,6 +314,7 @@ impl DebFixture {
             description: "fixture package".into(),
             suite: None,
             depends: None,
+            fields: Vec::new(),
             files: Vec::new(),
             symlinks: Vec::new(),
             control_files: Vec::new(),
@@ -352,6 +354,12 @@ impl DebFixture {
     }
 
     /// Add a file at `pkg_path` (anchored at `/` inside the package).
+    /// Any other control field, for example `Provides`.
+    pub fn field(mut self, name: &str, value: &str) -> Self {
+        self.fields.push((name.into(), value.into()));
+        self
+    }
+
     pub fn file(mut self, pkg_path: &str, content: impl Into<Vec<u8>>) -> Self {
         self.files.push((pkg_path.into(), content.into()));
         self
@@ -401,6 +409,9 @@ impl DebFixture {
         }
         if let Some(d) = &self.depends {
             control.push_str(&format!("Depends: {}\n", d));
+        }
+        for (name, value) in &self.fields {
+            control.push_str(&format!("{}: {}\n", name, value));
         }
         control.push_str(&format!("Description: {}\n", self.description));
         std::fs::write(pkg_root.join("DEBIAN/control"), control).unwrap();

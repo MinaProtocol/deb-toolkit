@@ -78,6 +78,9 @@ pub(crate) struct Package {
     /// Control archive members, except `control`.
     pub(crate) control_files: BTreeMap<String, Vec<u8>>,
     pub(crate) entries: BTreeMap<String, Entry>,
+    /// The `./` entry, when the archive has one. It is the root of the target
+    /// system, so no package installs it, and it is not in `entries`.
+    pub(crate) root: Option<Entry>,
     pub(crate) control_compression: String,
     pub(crate) data_compression: String,
     pub(crate) signatures: BTreeSet<String>,
@@ -161,11 +164,6 @@ fn read_data_tar(input: impl Read, package: &mut Package) -> Result<()> {
         let user = header.username().ok().flatten().unwrap_or("").to_string();
         let group = header.groupname().ok().flatten().unwrap_or("").to_string();
         let path = normalize_path(&entry.path()?);
-        // dpkg-deb writes a `./` entry and `session save` does not. It is the
-        // root of the target system, so no package installs it.
-        if path == "/" {
-            continue;
-        }
         let link = entry.link_name()?.map(|target| match kind {
             // A hard link names another member of the archive.
             "hardlink" => normalize_path(&target),
@@ -180,21 +178,24 @@ fn read_data_tar(input: impl Read, package: &mut Package) -> Result<()> {
             (0, None)
         };
 
-        package.entries.insert(
-            path,
-            Entry {
-                kind,
-                mode,
-                uid,
-                gid,
-                user,
-                group,
-                mtime,
-                size,
-                sha256,
-                link,
-            },
-        );
+        let entry = Entry {
+            kind,
+            mode,
+            uid,
+            gid,
+            user,
+            group,
+            mtime,
+            size,
+            sha256,
+            link,
+        };
+        // dpkg-deb writes a `./` entry and `session save` does not.
+        if path == "/" {
+            package.root = Some(entry);
+        } else {
+            package.entries.insert(path, entry);
+        }
     }
     Ok(())
 }

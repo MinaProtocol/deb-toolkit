@@ -34,6 +34,8 @@ pub enum Command {
     },
     /// Compare two .deb files by what they install
     Diff(DiffArgs),
+    /// Print what a .deb holds, in a form that is the same for every build
+    Describe(DescribeArgs),
 }
 
 /// Verbs accepted under `deb-toolkit session …`. Mirror the bash
@@ -207,6 +209,38 @@ pub struct DiffArgs {
     /// Print the report as JSON
     #[arg(long = "json", default_value_t = false)]
     pub json: bool,
+}
+
+#[derive(Args, Debug)]
+#[command(
+    after_help = "The output has the control fields, then the mode, owner and path of each file.\n\
+The version is printed as @VERSION@, and the architecture as `any` unless it is `all`.\n\
+A dependency on a package that installs a shared library is not printed:\n\
+`Shared-Libraries: computed` shows that the package has such dependencies."
+)]
+pub struct DescribeArgs {
+    /// Path to the .deb
+    pub deb: String,
+
+    /// Print each occurrence of TEXT as LABEL, for a value that comes from
+    /// the environment. An empty TEXT does nothing. Repeat for more texts.
+    #[arg(long = "mask", num_args = 2, value_names = ["TEXT", "LABEL"], action = clap::ArgAction::Append)]
+    pub masks: Vec<String>,
+
+    /// As --mask, but applied to the control fields before the version is
+    /// printed as @VERSION@. Use it for a TEXT that can have the version in it.
+    #[arg(long = "mask-first", num_args = 2, value_names = ["TEXT", "LABEL"], action = clap::ArgAction::Append)]
+    pub masks_first: Vec<String>,
+
+    /// Installed path to leave out, with each directory that then has nothing
+    /// in it. Repeat for more paths.
+    #[arg(long = "omit", value_name = "PATH")]
+    pub omit: Vec<String>,
+
+    /// The dpkg database that tells which dependencies install a shared
+    /// library. The default is the database of this system.
+    #[arg(long = "dpkg-admindir", value_name = "DIR")]
+    pub dpkg_admindir: Option<String>,
 }
 
 #[derive(Args, Debug)]
