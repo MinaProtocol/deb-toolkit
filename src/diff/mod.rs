@@ -16,11 +16,10 @@
 //! Modification times differ between any two builds, so they are compared
 //! only on request.
 //!
-//! The work has three steps: [`package`] reads a `.deb`, [`compare`] compares
-//! two packages, and [`render`] prints the result.
+//! The work has three steps: [`crate::package`] reads a `.deb`, [`compare`]
+//! compares two packages, and [`render`] prints the result.
 
 mod compare;
-mod package;
 mod render;
 
 use anyhow::{anyhow, Result};
